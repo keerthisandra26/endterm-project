@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sentiment Dashboard</title>
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Header */
+.header {
+    margin-top: 30px;
+    text-align: center;
+}
+.header h1 {
+    font-size: 2.5rem;
+    font-weight: 600;
+}
+.header p {
+    opacity: 0.7;
+}
+
+/* Card */
+.card {
+    margin-top: 30px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    padding: 25px;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 900px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+/* Input */
+textarea {
+    width: 100%;
+    border-radius: 12px;
+    padding: 12px;
+    border: none;
+    outline: none;
+    resize: none;
+    background: rgba(255,255,255,0.08);
+    color: white;
+    font-size: 14px;
+}
+
+/* Button */
+button {
+    margin-top: 15px;
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+button:hover {
+    transform: scale(1.03);
+    box-shadow: 0 6px 20px rgba(99,102,241,0.5);
+}
+
+/* Charts Grid */
+.charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    width: 90%;
+    max-width: 1100px;
+    margin-top: 30px;
+}
+
+/* Chart Card */
+.chart-card {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    border-radius: 18px;
+    padding: 15px;
+}
+
+/* Loader */
+.loader {
+    display: none;
+    margin-top: 15px;
+    text-align: center;
+    opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>Sentiment Analyzer</h1>
+    <p>Visualize Positive, Neutral, and Negative scores instantly</p>
+</div>
+
+<div class="card">
+    <textarea id="inputText" rows="5" placeholder="Enter sentences (one per line)..."></textarea>
+    <button onclick="analyze()">Analyze Sentiment</button>
+    <div class="loader" id="loader">Analyzing...</div>
+</div>
+
+<div class="charts">
+    <div class="chart-card"><div id="chart1"></div></div>
+    <div class="chart-card"><div id="chart2"></div></div>
+    <div class="chart-card"><div id="chart3"></div></div>
+</div>
+
+<script>
+async function analyze() {
+    let loader = document.getElementById("loader");
+    loader.style.display = "block";
+
+    let text = document.getElementById("inputText").value;
+    let texts = text.split("\n").filter(t => t.trim() !== "");
+
+    let res = await fetch('/analyze', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({texts: texts})
+    });
+
+    let data = await res.json();
+
+    let scores = data.map(d => d.Score);
+    let pos = data.map(d => d.pos);
+    let neu = data.map(d => d.neu);
+    let neg = data.map(d => d.neg);
+
+    let layoutBase = {
+        paper_bgcolor: "transparent",
+        plot_bgcolor: "transparent",
+        font: {color: "#fff"},
+        margin: {t: 40, l: 40, r: 20, b: 40}
+    };
+
+    Plotly.newPlot('chart1', [{
+        x: scores,
+        y: pos,
+        type: 'bar'
+    }], {...layoutBase, title: "Positive"});
+
+    Plotly.newPlot('chart2', [{
+        x: scores,
+        y: neu,
+        type: 'bar'
+    }], {...layoutBase, title: "Neutral"});
+
+    Plotly.newPlot('chart3', [{
+        x: scores,
+        y: neg,
+        type: 'bar'
+    }], {...layoutBase, title: "Negative"});
+
+    loader.style.display = "none";
+}
+</script>
+
+</body>
+</html>
